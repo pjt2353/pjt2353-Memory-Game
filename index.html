@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>짝꿍 기억놀이</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #183153; background: #fff7dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+    main { width: min(92vw, 560px); text-align: center; }
+    h1 { margin-bottom: 8px; }
+    .status { min-height: 24px; margin: 8px 0 16px; }
+    .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .card {
+      aspect-ratio: 1; border: 0; border-radius: 14px; background: #4a90e2;
+      color: transparent; font-size: clamp(28px, 9vw, 48px); cursor: pointer;
+      box-shadow: 0 5px 0 #2d62a0; transition: transform .15s, background .15s;
+    }
+    .card.open, .card.matched { color: #183153; background: #fff; transform: scale(.96); }
+    .card.matched { background: #a8e6cf; box-shadow: none; }
+    button.control { margin-top: 18px; padding: 10px 18px; border: 0; border-radius: 999px;
+      background: #ff8a65; color: white; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>짝꿍 기억놀이</h1>
+    <div class="status" id="status">카드를 눕혀 짝을 찾아보세요!</div>
+    <div class="board" id="board" aria-label="기억놀이 카드판"></div>
+    <button class="control" id="reset">다시 하기</button>
+  </main>
+  <script>
+    const symbols = ["사과", "별", "꽃", "곰", "달", "토끼", "물고기", "우주"];
+    const board = document.querySelector("#board");
+    const status = document.querySelector("#status");
+    let first = null;
+    let locked = false;
+    let matches = 0;
+
+    function shuffled(items) {
+      return [...items].sort(() => Math.random() - 0.5);
+    }
+
+    function start() {
+      board.replaceChildren();
+      first = null;
+      locked = false;
+      matches = 0;
+      status.textContent = "카드를 눕혀 짝을 찾아보세요!";
+      shuffled([...symbols, ...symbols]).forEach(symbol => {
+        const card = document.createElement("button");
+        card.className = "card";
+        card.textContent = symbol;
+        card.setAttribute("aria-label", "뒤집힌 카드");
+        card.addEventListener("click", () => flip(card, symbol));
+        board.append(card);
+      });
+    }
+
+    function flip(card, symbol) {
+      if (locked || card.classList.contains("open") || card.classList.contains("matched")) return;
+      card.classList.add("open");
+      card.setAttribute("aria-label", symbol);
+      if (!first) {
+        first = { card, symbol };
+        return;
+      }
+      if (first.symbol === symbol) {
+        first.card.classList.add("matched");
+        card.classList.add("matched");
+        first = null;
+        matches++;
+        status.textContent = matches === symbols.length ? "짝을 모두 찾았어요! 🎉" : "좋아요! 짝이에요.";
+      } else {
+        locked = true;
+        status.textContent = "다른 카드예요. 다시 생각해봐요!";
+        setTimeout(() => {
+          first.card.classList.remove("open");
+          card.classList.remove("open");
+          first = null;
+          locked = false;
+        }, 700);
+      }
+    }
+
+    document.querySelector("#reset").addEventListener("click", start);
+    start();
+  </script>
+</body>
+</html>
